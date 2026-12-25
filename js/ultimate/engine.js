@@ -197,6 +197,8 @@ document.addEventListener("keydown",e=>{
 });
 
 panel.append(title,controls,info,notice);
+panel.hidden = true;
+panel.style.setProperty("display", "none", "important");
 video.parentElement.append(panel);
 
 })();

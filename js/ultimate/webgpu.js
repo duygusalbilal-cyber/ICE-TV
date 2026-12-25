@@ -244,6 +244,8 @@ fn main(@builtin(global_invocation_id) id:vec3<u32>){
 button.onclick=test;
 
 panel.append(title,button,status);
+panel.hidden = true;
+panel.style.setProperty("display", "none", "important");
 video.parentElement.append(panel);
 
 })();

@@ -74,6 +74,8 @@ grid.append(
 );
 
 panel.append(title,button,status,grid);
+panel.hidden = true;
+panel.style.setProperty("display", "none", "important");
 video.parentElement.append(panel);
 
 const ctx=original.getContext("2d",{

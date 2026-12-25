@@ -217,6 +217,8 @@ toggle.onclick = async ()=>{
 };
 
 panel.append(title,toggle,preset,grid,status);
+panel.hidden = true;
+panel.style.setProperty("display", "none", "important");
 video.parentElement.append(panel);
 
 })();
