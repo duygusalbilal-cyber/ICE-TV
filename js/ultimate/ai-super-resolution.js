@@ -97,11 +97,11 @@ async function initialize(){
     status.textContent="ONNX Runtime yukleniyor...";
 
     ort=await import(
-        "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.webgpu.min.mjs"
+        new URL("vendor/onnxruntime/1.22.0/ort.webgpu.min.mjs", document.baseURI).href
     );
 
     ort.env.wasm.wasmPaths=
-        "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/";
+        new URL("vendor/onnxruntime/1.22.0/", document.baseURI).href;
 
     status.textContent="ESPCN modeli GPU icin hazirlaniyor...";
 

@@ -2,12 +2,13 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-PJYKY9kuXY/Nv+hRYRe19VX/7a8WgRLNQ+ir+lZVpFo=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' https: blob:; connect-src 'self' https: wss: blob:; worker-src 'self' blob:; font-src 'self' data: https:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#050a12">
 <title>ICE TV PREMIUM</title>
 <link rel="icon" href="icon.png">
 <link rel="stylesheet" href="css/premium.css?v=35">
-<script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.min.js" integrity="sha384-OYXwUsBNRex9vwWB4Qxhv5BJQXmysScivKT6Q/AC3xiCOcczxtUcVMrTZ4DbM7M2" crossorigin="anonymous"></script>
 </head>
 <body>
 
@@ -101,7 +102,7 @@
         button.disabled = true;
 
         const script = document.createElement("script");
-        script.src = "js/ultimate/ai-super-resolution.js?v=511";
+        script.src = "js/ultimate/ai-super-resolution.js?v=53";
 
         script.onload = () => {
             button.remove();
