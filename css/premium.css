@@ -292,3 +292,57 @@ html, body {
     }
 }
 
+
+/* ICE TV V35 */
+html,body {
+    max-width:100%;
+    overflow-x:hidden;
+}
+
+#categories {
+    display:flex !important;
+    flex-wrap:wrap !important;
+    overflow:visible !important;
+    gap:8px;
+}
+
+#categories[hidden] {
+    display:none !important;
+}
+
+.channel-row {
+    width:100%;
+    min-width:0;
+}
+
+.cards {
+    display:grid !important;
+    grid-template-columns:
+        repeat(auto-fill,minmax(125px,1fr)) !important;
+    gap:12px !important;
+    overflow:visible !important;
+    width:100% !important;
+}
+
+.channel {
+    width:100% !important;
+    min-width:0 !important;
+    max-width:none !important;
+}
+
+.channel img {
+    object-fit:contain !important;
+}
+
+@media(max-width:600px) {
+    .cards {
+        grid-template-columns:
+            repeat(3,minmax(0,1fr)) !important;
+        gap:8px !important;
+    }
+
+    .channel strong {
+        overflow-wrap:anywhere;
+        font-size:12px;
+    }
+}

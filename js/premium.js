@@ -23,7 +23,12 @@ function safeURL(s){
 
 function render(){
  $("categories").replaceChildren();
- cats.forEach(c=>{
+  const available = new Set(channels.map(c=>c.Category));
+ const visibleCats = ["Tümü", ...cats.filter(c=>
+ c!=="Tümü" && available.has(c)),
+ ...[...available].filter(c=>!cats.includes(c))];
+ if(!visibleCats.includes(category))category="Tümü";
+ visibleCats.forEach(c=>{
  const b=button(c,()=>{category=c;page="live";render()});
  if(c===category)b.className="active";
  $("categories").append(b);
@@ -47,7 +52,15 @@ function render(){
  $("catalog").append(p);return;
  }
 
- const groups=[...new Set(list.map(c=>c.Category))];
+  const order=["Ulusal","Sinema","Dizi","Spor",
+ "Belgesel","Çocuk","Müzik","Eğlence",
+ "Nostalji","Magazin","Kültür Sanat",
+ "Yaşam","Yemek","Eğitim","Haber",
+ "Ekonomi","Yerel","Dini","Tarım",
+ "Alışveriş","İnceleme"];
+ const rank=c=>order.includes(c)?order.indexOf(c):999;
+ const groups=[...new Set(list.map(c=>c.Category))]
+ .sort((a,b)=>rank(a)-rank(b));
 
  groups.forEach(g=>{
  const row=document.createElement("section");
@@ -143,7 +156,9 @@ function importData(data){
  if(!item.Streams.some(s=>s.Url===u))item.Streams.push({Url:u});
  }
  }
- channels=[...map.values()];
+ channels=[...map.values()].sort((a,b)=>
+        Number(b.Category==="Ulusal")-
+        Number(a.Category==="Ulusal"));
  page="home";category="Tümü";render();
 }
 
