@@ -95,8 +95,11 @@ function stop(){
  video.pause();video.removeAttribute("src");video.load();
 }
 
-function play(c,i){
- stop();selected=c;streamIndex=i;
+function play(c,i,noCors=false){
+ stop();
+ // GPU/AI efektleri CORS ister; sunucu CORS vermiyorsa yayın bu öznitelik olmadan yeniden denenir
+ if(noCors)video.removeAttribute("crossorigin");else video.crossOrigin="anonymous";
+ selected=c;streamIndex=i;
  const token=attempt;
  $("player").hidden=false;
  $("channelName").textContent=c.Name;
@@ -108,23 +111,31 @@ function play(c,i){
 
  $("status").textContent="Yayın açılıyor...";
 
- const fail=()=>{
+ // Apple cihazlarda yerleşik HLS, diğer tarayıcılarda hls.js kullanılır (kalite seçimi için gerekli)
+ const native=!!video.canPlayType("application/vnd.apple.mpegurl")&&
+ (/Apple/.test(navigator.vendor)||!(window.Hls&&Hls.isSupported()));
+
+ const next=()=>{
  if(token!==attempt)return;
  play(c,i+1);
+ };
+ const fail=()=>{
+ if(token!==attempt)return;
+ if(native&&!noCors)play(c,i,true);else next();
  };
 
  video.onplaying=()=>{
  clearTimeout(timer);$("status").textContent="● Yayın oynatılıyor";
  };
  video.onerror=fail;
- timer=setTimeout(fail,12000);
+ timer=setTimeout(next,12000);
 
  const start=()=>video.play().catch((err)=>{ if(token!==attempt)return; if(err.name!=="NotAllowedError"){fail();return;}
  clearTimeout(timer);
  $("status").textContent="Oynatmak için video üzerindeki oynat düğmesine basın.";
  });
 
- if(video.canPlayType("application/vnd.apple.mpegurl")){
+ if(native){
  video.src=url;start();
  }else if(window.Hls&&Hls.isSupported()){
  hls=new Hls();
@@ -203,9 +214,13 @@ $("load").onclick=async()=>{
  }catch(e){$("message").textContent="Liste alınamadı: "+e.message}
 };
 $("close").onclick=()=>{stop();$("player").hidden=true;render()};
-$("alternative").onclick=()=>selected&&play(selected,streamIndex+1);
+$("alternative").onclick=()=>selected&&play(selected,(streamIndex+1)%Math.max(1,selected.Streams.length));
 $("quality").onchange=e=>{if(hls)hls.currentLevel=Number(e.target.value)};
-$("fullscreen").onclick=()=>video.requestFullscreen?.();
+$("fullscreen").onclick=()=>{
+ // iPhone'da requestFullscreen yok, webkitEnterFullscreen var
+ if(video.requestFullscreen)video.requestFullscreen().catch(()=>{});
+ else if(video.webkitEnterFullscreen){try{video.webkitEnterFullscreen()}catch(e){}}
+};
 $("favorite").onclick=()=>{
  if(!selected)return;
  const id=selected.Id;

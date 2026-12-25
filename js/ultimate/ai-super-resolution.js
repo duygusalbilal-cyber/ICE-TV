@@ -74,8 +74,7 @@ grid.append(
 );
 
 panel.append(title,button,status,grid);
-panel.hidden = true;
-panel.style.setProperty("display", "none", "important");
+// Panel yalnızca kullanıcı AI düğmesine basınca yüklenir; bu yüzden görünür kalır
 video.parentElement.append(panel);
 
 const ctx=original.getContext("2d",{

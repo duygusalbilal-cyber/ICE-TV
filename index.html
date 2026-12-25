@@ -2,11 +2,13 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-PJYKY9kuXY/Nv+hRYRe19VX/7a8WgRLNQ+ir+lZVpFo=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' https: blob:; connect-src 'self' https: wss: blob:; worker-src 'self' blob:; font-src 'self' data: https:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' https: blob:; connect-src 'self' https: wss: blob:; worker-src 'self' blob:; font-src 'self' data: https:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#050a12">
 <title>ICE TV PREMIUM</title>
 <link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="css/premium.css?v=35">
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.min.js" integrity="sha384-OYXwUsBNRex9vwWB4Qxhv5BJQXmysScivKT6Q/AC3xiCOcczxtUcVMrTZ4DbM7M2" crossorigin="anonymous"></script>
 </head>
@@ -39,8 +41,8 @@
 <span class="live-label">● CANLI TELEVİZYON</span>
 <h1>ICE TV<br><em>PREMIUM</em></h1>
 <p>Televizyonun yeni dünyası.</p>
-<button class="primary" id="watch">▶ Åimdi İzle</button>
-<button id="import">ï¼‹ M3U Ekle</button>
+<button class="primary" id="watch">▶ Şimdi İzle</button>
+<button id="import">＋ M3U Ekle</button>
 </div>
 <img class="hero-logo" src="icon.png" alt="">
 </section>
@@ -84,41 +86,7 @@
 <button data-page="settings">⚙<small>Ayarlar</small></button>
 </nav>
 
-<script src="js/premium.js?v=51"></script>
-<script src="js/ice-4k.js?v=51"></script><script src="js/ice-gpu.js?v=51"></script><script src="js/ultimate/engine.js?v=511"></script><script src="js/ultimate/audio.js?v=511"></script><script src="js/ultimate/webgpu.js?v=511"></script><script id="ice-ai-loader">
-(() => {
-    const button = document.createElement("button");
-    button.textContent = "AI SUPER RESOLUTION YUKLE";
-    button.style.cssText = "position:fixed;bottom:20px;right:20px;z-index:99999;background:#102536;color:#70eaff;padding:14px;border:1px solid #28617b;border-radius:10px;cursor:pointer";
-
-    button.onclick = () => {
-        const video = document.getElementById("video");
-
-        if (!video || video.readyState < 2 || video.paused) {
-            alert("Once bir kanal ac ve yayinin baslamasini bekle.");
-            return;
-        }
-
-        button.disabled = true;
-
-        const script = document.createElement("script");
-        script.src = "js/ultimate/ai-super-resolution.js?v=53";
-
-        script.onload = () => {
-            button.remove();
-        };
-
-        script.onerror = () => {
-            script.remove();
-            button.disabled = false;
-            alert("AI motoru yuklenemedi.");
-        };
-
-        document.body.appendChild(script);
-    };
-
-    document.body.appendChild(button);
-})();
-</script>
+<script src="js/premium.js?v=54"></script>
+<script src="js/ice-4k.js?v=51"></script><script src="js/ice-gpu.js?v=51"></script><script src="js/ultimate/engine.js?v=511"></script><script src="js/ultimate/audio.js?v=511"></script><script src="js/ultimate/webgpu.js?v=511"></script><script src="js/ultimate/ai-loader.js?v=54"></script>
 </body>
 </html>

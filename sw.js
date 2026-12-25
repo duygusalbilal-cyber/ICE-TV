@@ -1,4 +1,4 @@
-const CACHE='ice-tv-v52';
+const CACHE='ice-tv-v54';
 self.addEventListener('install',e=>{
 e.waitUntil(caches.open(CACHE).then(c=>c.addAll([
 './','./index.html','./icon.png','./manifest.json',
