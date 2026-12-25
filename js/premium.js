@@ -103,9 +103,9 @@ function play(c,i){
  clearTimeout(timer);$("status").textContent="● Yayın oynatılıyor";
  };
  video.onerror=fail;
- timer=setTimeout(fail,20000);
+ timer=setTimeout(fail,12000);
 
- const start=()=>video.play().catch(()=>{
+ const start=()=>video.play().catch((err)=>{ if(token!==attempt)return; if(err.name!=="NotAllowedError"){fail();return;}
  clearTimeout(timer);
  $("status").textContent="Oynatmak için video üzerindeki oynat düğmesine basın.";
  });
