@@ -1,3 +1,4 @@
+// CINEMA_MASTER_V43
 (() => {
 "use strict";
 
@@ -23,7 +24,7 @@ select.style.cssText =
 
 const status = document.createElement("span");
 status.style.color = "#70eaff";
-status.textContent = "GPU ULTRA VISION PRO V42";
+status.textContent = "GPU CINEMA MASTER PRO V43";
 
 panel.append(select,status);
 video.insertAdjacentElement("afterend",panel);
@@ -60,6 +61,9 @@ uniform sampler2D image;
 uniform vec2 pixel;
 uniform float splitMode;
 uniform float hdrMode;
+uniform sampler2D intermediate;
+uniform float splitPosition;
+uniform float profileMode;
 varying vec2 uv;
 
 float sinc(float x){
@@ -80,39 +84,36 @@ vec3 sampleVideo(vec2 p){
 }
 
 vec3 upscale(vec2 p){
-    vec2 pos=p/pixel-0.5;
-    vec2 base=floor(pos);
-    vec2 f=fract(pos);
+    float pos=p.y/pixel.y-0.5;
+    float base=floor(pos);
+    float f=fract(pos);
 
     vec3 sum=vec3(0.0);
     float total=0.0;
 
     for(int y=-2;y<=3;y++){
-        for(int x=-2;x<=3;x++){
-            vec2 o=vec2(float(x),float(y));
-
-            float w=lanczos(o.x-f.x)
-                   *lanczos(o.y-f.y);
-
-            sum+=sampleVideo(
-                (base+o+0.5)*pixel
-            )*w;
-
-            total+=w;
-        }
+        float o=float(y);
+        float w=lanczos(o-f);
+        sum+=texture2D(
+            intermediate,
+            vec2(p.x,(base+o+0.5)*pixel.y)
+        ).rgb*w;
+        total+=w;
     }
 
-    vec3 a=sampleVideo((base+0.5)*pixel);
-    vec3 b=sampleVideo((base+vec2(1.5,0.5))*pixel);
-    vec3 c=sampleVideo((base+vec2(0.5,1.5))*pixel);
-    vec3 d=sampleVideo((base+1.5)*pixel);
+    vec2 b=floor(p/pixel);
 
-    vec3 lo=min(min(a,b),min(c,d));
-    vec3 hi=max(max(a,b),max(c,d));
+    vec3 a=sampleVideo((b+0.5)*pixel);
+    vec3 c=sampleVideo((b+vec2(1.5,0.5))*pixel);
+    vec3 d=sampleVideo((b+vec2(0.5,1.5))*pixel);
+    vec3 e=sampleVideo((b+1.5)*pixel);
 
-    return clamp(sum/max(total,0.0001),lo,hi);
+    return clamp(
+        sum/max(total,0.0001),
+        min(min(a,c),min(d,e)),
+        max(max(a,c),max(d,e))
+    );
 }
-
 vec3 enhance(vec2 p){
     vec3 c=upscale(p);
 
@@ -166,17 +167,33 @@ vec3 enhance(vec2 p){
 void main(){
     vec2 p=vec2(uv.x,1.0-uv.y);
 
-    if(splitMode>0.5 && abs(p.x-0.5)<0.001){
+    if(splitMode>0.5 && abs(p.x-splitPosition)<0.001){
         gl_FragColor=vec4(0.2,0.9,1.0,1.0);
         return;
     }
 
-    if(splitMode>0.5 && p.x<0.5){
+    if(splitMode>0.5 && p.x<splitPosition){
         gl_FragColor=vec4(sampleVideo(p),1.0);
         return;
     }
 
-    gl_FragColor=vec4(enhance(p),1.0);
+    vec3 c=enhance(p);
+
+if(profileMode>0.5 && profileMode<1.5){
+    c=(c-0.5)*1.04+0.5;
+    c*=vec3(1.025,1.0,0.975);
+}
+else if(profileMode>1.5 && profileMode<2.5){
+    c=(c-0.5)*1.07+0.5;
+    float l=dot(c,vec3(0.299,0.587,0.114));
+    c=mix(vec3(l),c,1.06);
+}
+else if(profileMode>2.5){
+    float l=dot(c,vec3(0.299,0.587,0.114));
+    c=mix(vec3(l),c,1.10);
+}
+
+gl_FragColor=vec4(clamp(c,0.0,1.0),1.0);
 }`;
 
 function shader(type,source){
@@ -229,6 +246,179 @@ gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
 
 const pixel=gl.getUniformLocation(program,"pixel");
 gl.uniform1i(gl.getUniformLocation(program,"image"),0);
+
+const horizontalFS = `
+precision highp float;
+uniform sampler2D source;
+uniform float stepX;
+varying vec2 uv;
+
+float sinc(float x){
+    x=abs(x);
+    if(x<0.0001)return 1.0;
+    float p=3.14159265*x;
+    return sin(p)/p;
+}
+
+float lanczos(float x){
+    x=abs(x);
+    if(x>=3.0)return 0.0;
+    return sinc(x)*sinc(x/3.0);
+}
+
+void main(){
+    float pos=uv.x/stepX-0.5;
+    float base=floor(pos);
+    float f=fract(pos);
+
+    vec3 sum=vec3(0.0);
+    float total=0.0;
+
+    for(int x=-2;x<=3;x++){
+        float o=float(x);
+        float w=lanczos(o-f);
+
+        sum+=texture2D(
+            source,
+            vec2((base+o+0.5)*stepX,uv.y)
+        ).rgb*w;
+
+        total+=w;
+    }
+
+    gl_FragColor=vec4(
+        clamp(sum/max(total,0.0001),0.0,1.0),
+        1.0
+    );
+}`;
+
+const hp=gl.createProgram();
+
+gl.attachShader(hp,shader(gl.VERTEX_SHADER,vs));
+gl.attachShader(hp,shader(gl.FRAGMENT_SHADER,horizontalFS));
+gl.linkProgram(hp);
+
+if(!gl.getProgramParameter(hp,gl.LINK_STATUS)){
+    select.disabled=true;
+    status.textContent="V43 horizontal shader hatasi";
+    return;
+}
+
+const hPos=gl.getAttribLocation(hp,"position");
+const hStep=gl.getUniformLocation(hp,"stepX");
+const hSource=gl.getUniformLocation(hp,"source");
+
+const intermediateTex=gl.createTexture();
+const fbo=gl.createFramebuffer();
+
+let iw=0,ih=0;
+
+const profile=document.createElement("select");
+profile.style.cssText=select.style.cssText;
+
+[
+    ["0","Vision: Dogal"],
+    ["1","Cinema Vision"],
+    ["2","Sports Vision"],
+    ["3","Nature Vision"]
+].forEach(([v,t])=>profile.add(new Option(t,v)));
+
+panel.append(profile);
+
+const profileLoc=gl.getUniformLocation(program,"profileMode");
+const splitPositionLoc=gl.getUniformLocation(program,"splitPosition");
+
+let splitPosition=0.5;
+
+const splitSlider=document.createElement("input");
+splitSlider.type="range";
+splitSlider.min="0";
+splitSlider.max="100";
+splitSlider.value="50";
+splitSlider.title="Orijinal / GPU karsilastirma";
+splitSlider.style.width="110px";
+splitSlider.setAttribute("aria-label","Split Vision position");
+
+splitSlider.oninput=()=>{
+    splitPosition=Number(splitSlider.value)/100;
+};
+
+panel.append(splitSlider);
+
+function dualPass(w,h){
+    const sh=video.videoHeight;
+
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D,intermediateTex);
+
+    if(iw!==w||ih!==sh){
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+
+        gl.texImage2D(
+            gl.TEXTURE_2D,0,gl.RGBA,
+            w,sh,0,gl.RGBA,gl.UNSIGNED_BYTE,null
+        );
+
+        iw=w;
+        ih=sh;
+    }
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
+
+    gl.framebufferTexture2D(
+        gl.FRAMEBUFFER,
+        gl.COLOR_ATTACHMENT0,
+        gl.TEXTURE_2D,
+        intermediateTex,0
+    );
+
+    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){
+        gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+        gl.activeTexture(gl.TEXTURE0);
+        throw Error("V43 ara tampon hatasi");
+    }
+
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D,null);
+
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D,tex);
+
+    gl.useProgram(hp);
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+    gl.enableVertexAttribArray(hPos);
+    gl.vertexAttribPointer(hPos,2,gl.FLOAT,false,0,0);
+
+    gl.uniform1i(hSource,0);
+    gl.uniform1f(hStep,1/video.videoWidth);
+
+    gl.viewport(0,0,w,sh);
+    gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D,intermediateTex);
+
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D,tex);
+
+    gl.useProgram(program);
+    gl.enableVertexAttribArray(pos);
+    gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
+
+    gl.uniform1i(
+        gl.getUniformLocation(program,"intermediate"),1
+    );
+
+    gl.uniform1f(profileLoc,Number(profile.value));
+    gl.uniform1f(splitPositionLoc,splitPosition);
+
+    gl.viewport(0,0,w,h);
+}
 
 let frame=0;
 let running=false;
@@ -414,6 +604,7 @@ function draw(){
    if(gl.getError()!==gl.NO_ERROR)
     throw Error("GPU video erisim hatasi");
 
+   dualPass(w,h);
    gl.uniform2f(pixel,
    1/video.videoWidth,1/video.videoHeight);
 
@@ -432,7 +623,7 @@ function draw(){
    video.style.opacity="0";
 
    status.textContent=
-   "V42 | Kaynak: "+
+   "V43 DUAL-PASS | Kaynak: "+
    video.videoWidth+"x"+video.videoHeight+
    " | GPU: "+w+"x"+h+
    " | FPS: "+fps+
