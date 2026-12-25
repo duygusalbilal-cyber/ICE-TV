@@ -354,3 +354,4 @@ html,body {
 #guide .simdi b,#guide .simdi span{color:var(--ice);font-weight:700}
 #guide i{position:absolute;left:0;bottom:-1px;height:2px;background:var(--ice)}
 #settings .ayar{display:flex;align-items:center;gap:10px;margin:12px 0}#settings .ayar input{width:22px;height:22px;margin:0}
+.player-head>div{min-width:0}.player-head h2{margin:6px 0 2px}#nowline{display:block;color:var(--ice);margin-bottom:10px}.player-head button{flex:none}

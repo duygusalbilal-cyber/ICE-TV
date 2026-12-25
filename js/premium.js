@@ -29,7 +29,9 @@ function nowNext(id){
 const saat=t=>new Date(t*1000).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});
 function drawGuide(){
  const g=$("guide");g.replaceChildren();
- const e=selected&&nowNext(selected.Id);g.hidden=!e;if(!e)return;
+ const e=selected&&nowNext(selected.Id);g.hidden=!e;
+ $("nowline").textContent=e?"Şimdi: "+e.now[2]+(e.next?" · "+saat(e.next[0])+" "+e.next[2]:""):"";
+ if(!e)return;
  e.l.slice(e.i,e.i+8).forEach((p,n)=>{
  const d=document.createElement("div");d.className=n?"":"simdi";
  const b=document.createElement("b"),s=document.createElement("span");

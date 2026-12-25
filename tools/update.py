@@ -8,7 +8,7 @@ import gzip,json,re,sys,unicodedata,urllib.request,urllib.error
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime,timedelta,timezone
 UA={'User-Agent':'Mozilla/5.0 (ICE-TV update)'}
-EPG=['https://raw.githubusercontent.com/dearbulut/iptv/state/epg/tvplus-com-tr.xml.gz','https://epgshare01.online/epgshare01/epg_ripper_TR1.xml.gz','https://epgshare01.online/epgshare01/epg_ripper_TR3.xml.gz','https://iptv-epg.org/files/epg-tr.xml.gz','https://www.open-epg.com/files/turkey1.xml','https://www.open-epg.com/files/turkey2.xml','https://www.open-epg.com/files/turkey3.xml','https://www.open-epg.com/files/turkey4.xml']
+EPG=['https://raw.githubusercontent.com/dearbulut/iptv/state/epg/tvplus-com-tr.xml.gz','https://epgshare01.online/epgshare01/epg_ripper_TR1.xml.gz','https://epgshare01.online/epgshare01/epg_ripper_TR3.xml.gz','https://iptv-epg.org/files/epg-tr.xml.gz']
 # Ücretli platform kanalları otomatik eklenmez
 UCRETLI=re.compile(r'bein|eurosport|tivibu|bbc first|cartoon network|disney|\bfx\b|babytv|persiana|s sport|movie',re.I)
 KAT={'General':'Ulusal','News':'Haber','Sports':'Spor','Music':'Müzik','Entertainment':'Eğlence','Religious':'Dini','Kids':'Çocuk','Animation':'Çocuk','Lifestyle':'Yaşam','Culture':'Kültür Sanat','Education':'Eğitim','Business':'Ekonomi','Travel':'Yaşam','Movies':'Sinema','Documentary':'Belgesel','Undefined':'Yerel'}
@@ -56,6 +56,7 @@ def liste(tr):
 def coz(s): return s.replace('&lt;','<').replace('&gt;','>').replace('&quot;','"').replace('&apos;',"'").replace('&#39;',"'").replace('&amp;','&').strip()
 def epg(ch):
     now=datetime.now(timezone.utc);lo,hi=now-timedelta(hours=2),now+timedelta(hours=30)
+    ch=[c for c in ch if c['Id'] not in ('CayTV.tr',)]  # aynı adlı yabancı kanalın akışı geliyor
     ids={c['Id']:c['Id'] for c in ch}; ads={ad(c['Name']):c['Id'] for c in ch}; out={}
     for u in EPG:
         try: t=al(u,120)
