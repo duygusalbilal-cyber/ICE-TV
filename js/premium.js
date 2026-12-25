@@ -10,6 +10,7 @@ let favorites=[];
 try{favorites=JSON.parse(localStorage.getItem("ice.favorites")||"[]")}catch(e){}
 
 const video=$("video");
+video.crossOrigin = "anonymous";
 
 function button(text,fn){
  const b=document.createElement("button");
