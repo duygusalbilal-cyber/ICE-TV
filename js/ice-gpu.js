@@ -1,4 +1,4 @@
-// CINEMA_MASTER_V43
+// INTELLIGENT_VISION_V50
 (() => {
 "use strict";
 
@@ -64,6 +64,9 @@ uniform float hdrMode;
 uniform sampler2D intermediate;
 uniform float splitPosition;
 uniform float profileMode;
+uniform float smartMode;
+uniform float sceneExposure;
+uniform float sceneMotion;
 varying vec2 uv;
 
 float sinc(float x){
@@ -145,13 +148,24 @@ vec3 enhance(vec2 p){
     vec3 lo=min(min(n,s),min(e,w));
     vec3 hi=max(max(n,s),max(e,w));
 
-    c=clamp(c+detail*sharp*0.75,
+    float strength=mix(
+    0.75,
+    mix(0.90,0.45,sceneMotion),
+    smartMode
+);
+c=clamp(c+detail*sharp*strength,
             min(lo,c)-0.015,
             max(hi,c)+0.015);
 
     c=clamp(c,0.0,1.0);
 
-    if(hdrMode>0.5){
+    if(smartMode>0.5){
+    c=clamp(c*sceneExposure,0.0,1.0);
+    float l=dot(c,vec3(0.2126,0.7152,0.0722));
+    float shadow=1.0-smoothstep(0.0,0.55,l);
+    c+=c*(1.0-c)*shadow*0.10;
+}
+if(hdrMode>0.5){
         vec3 tone=c*c*(3.0-2.0*c);
 
         c=mix(c,tone,0.25);
@@ -330,6 +344,133 @@ const splitPositionLoc=gl.getUniformLocation(program,"splitPosition");
 
 let splitPosition=0.5;
 
+const smartLoc=gl.getUniformLocation(program,"smartMode");
+const exposureLoc=gl.getUniformLocation(program,"sceneExposure");
+const motionLoc=gl.getUniformLocation(program,"sceneMotion");
+
+const analysisCanvas=document.createElement("canvas");
+analysisCanvas.width=64;
+analysisCanvas.height=36;
+
+const analysisCtx=analysisCanvas.getContext("2d",{
+    willReadFrequently:true
+});
+
+let smartOn=true;
+let exposure=1;
+let motion=0;
+let brightness=0;
+let previousFrame=null;
+let lastAnalysis=0;
+let analysisAvailable=true;
+
+const smartButton=document.createElement("button");
+smartButton.style.cssText=select.style.cssText;
+smartButton.textContent="Intelligent Vision: ON";
+panel.append(smartButton);
+
+function analyzeScene(now){
+    if(!smartOn||!analysisCtx||!analysisAvailable)return;
+    if(now-lastAnalysis<160)return;
+
+    lastAnalysis=now;
+
+    try{
+        analysisCtx.drawImage(video,0,0,64,36);
+
+        const data=analysisCtx.getImageData(
+            0,0,64,36
+        ).data;
+
+        const current=new Float32Array(64*36);
+
+        let sum=0;
+        let movement=0;
+
+        for(let i=0,j=0;i<data.length;i+=4,j++){
+            const l=(
+                data[i]*0.2126+
+                data[i+1]*0.7152+
+                data[i+2]*0.0722
+            )/255;
+
+            current[j]=l;
+            sum+=l;
+
+            if(previousFrame){
+                movement+=Math.abs(
+                    l-previousFrame[j]
+                );
+            }
+        }
+
+        brightness=sum/current.length;
+
+        const target=Math.max(
+            0.90,
+            Math.min(1.18,1+(0.42-brightness)*0.40)
+        );
+
+        exposure=exposure*0.92+target*0.08;
+
+        if(previousFrame){
+            const m=Math.min(
+                1,movement/current.length*5
+            );
+
+            motion=motion*0.75+m*0.25;
+        }
+
+        previousFrame=current;
+
+    }catch(e){
+        analysisAvailable=false;
+        exposure=1;
+        motion=0;
+        smartButton.textContent="Vision: CORS fallback";
+    }
+}
+
+function channelKey(){
+    return typeof selected!=="undefined"&&selected
+        ?String(selected.Id):"";
+}
+
+function saveVision(){
+    const id=channelKey();
+    if(!id)return;
+
+    try{
+        localStorage.setItem(
+            "ice.v50.vision."+id,
+            JSON.stringify({
+                resolution:select.value,
+                profile:profile.value,
+                smart:smartOn,
+                hdr:hdrOn,
+                split:splitOn,
+                splitPosition:splitPosition
+            })
+        );
+    }catch{}
+}
+
+smartButton.onclick=()=>{
+    smartOn=!smartOn;
+    exposure=1;
+    motion=0;
+    previousFrame=null;
+
+    smartButton.textContent=smartOn
+        ?"Intelligent Vision: ON"
+        :"Intelligent Vision: OFF";
+
+    saveVision();
+};
+
+profile.addEventListener("change",saveVision);
+select.addEventListener("change",saveVision);
+
 const splitSlider=document.createElement("input");
 splitSlider.type="range";
 splitSlider.min="0";
@@ -423,7 +564,7 @@ function dualPass(w,h){
 let frame=0;
 let running=false;
 let oldStyle=video.style.cssText;
-let tier=select.value==="4320"?0:1;
+let tier=1;
 let lastTime=0;
 let count=0;
 let fps=0;
@@ -477,7 +618,8 @@ function quality(){
 }
 
 function reset(){
- tier=select.value==="4320"?0:1;
+ tier=select.value==="auto"
+    ?1:Math.max(0,levels.indexOf(Number(select.value)));
  count=0;
  fps=0;
  slow=0;
@@ -517,6 +659,7 @@ function draw(){
  if(video.readyState>=2 && video.videoWidth){
   try{
    const now=performance.now();
+analyzeScene(now);
    count++;
 
    const q=quality();
@@ -533,7 +676,7 @@ function draw(){
 
     const ratio=total?dropped/total:0;
 
-    if((select.value==="auto"||select.value==="4320")&&!comparing){
+    if(select.value!=="off"&&!comparing){
      if(ratio>0.05){
       slow++;
       fast=0;
@@ -550,7 +693,10 @@ function draw(){
       slow=0;
      }
 
-     if(fast>=30&&tier>(select.value==="4320"?0:1)){
+     const requested=select.value==="auto"
+    ?1:levels.indexOf(Number(select.value));
+
+if(fast>=30&&tier>Math.max(0,requested)){
       tier--;
       fast=0;
      }
@@ -567,8 +713,7 @@ function draw(){
     return;
    }
 
-   const target=(select.value==="auto"||select.value==="4320")
-   ?levels[tier]:Number(select.value);
+   const target=levels[tier];
 
    const limit=Math.min(
     gl.getParameter(gl.MAX_TEXTURE_SIZE),
@@ -610,6 +755,9 @@ function draw(){
 
    gl.uniform1f(splitLoc,splitOn?1:0);
          gl.uniform1f(hdrLoc,hdrOn?1:0);
+gl.uniform1f(smartLoc,smartOn&&analysisAvailable?1:0);
+gl.uniform1f(exposureLoc,exposure);
+gl.uniform1f(motionLoc,motion);
          gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
 
    if(gl.getError()!==gl.NO_ERROR)
@@ -623,12 +771,16 @@ function draw(){
    video.style.opacity="0";
 
    status.textContent=
-   "V43 DUAL-PASS | Kaynak: "+
+   "V50 INTELLIGENT | Kaynak: "+
    video.videoWidth+"x"+video.videoHeight+
    " | GPU: "+w+"x"+h+
    " | FPS: "+fps+
    " | Dusen kare: "+q.droppedVideoFrames+
-   (select.value==="auto"?" | ADAPTIVE":"");
+   " | ADAPTIVE"+
+(smartOn&&analysisAvailable
+    ?" | LIGHT: "+Math.round(brightness*100)+
+    "% | MOTION: "+Math.round(motion*100)+"%"
+    :"");
 
   }catch(e){
    off("GPU kullanilamiyor: "+e.message);
@@ -670,7 +822,85 @@ compare.onclick=()=>{
  }
 };
 
-video.addEventListener("emptied",()=>off());
+video.addEventListener("emptied",()=>{
+    off();
+    previousFrame=null;
+    analysisCanvas.width=64;
+    analysisAvailable=true;
+    exposure=1;
+    motion=0;
+    brightness=0;
+    lastAnalysis=0;
+});
+
+hdr.addEventListener("click",saveVision);
+split.addEventListener("click",saveVision);
+splitSlider.addEventListener("change",saveVision);
+
+video.addEventListener("loadedmetadata",()=>{
+    const id=channelKey();
+    if(!id)return;
+
+    let saved=null;
+
+    try{
+        saved=JSON.parse(
+            localStorage.getItem(
+                "ice.v50.vision."+id
+            )||"null"
+        );
+    }catch{}
+
+    const cat=selected?.Category;
+
+    profile.value=cat==="Spor"?"2":
+        cat==="Belgesel"?"3":
+        cat==="Sinema"||cat==="Dizi"?"1":"0";
+
+    smartOn=true;
+    hdrOn=false;
+    splitOn=false;
+    splitPosition=0.5;
+    select.value="auto";
+
+    if(saved){
+        if([...profile.options].some(
+            o=>o.value===saved.profile
+        )){
+            profile.value=saved.profile;
+        }
+
+        smartOn=Boolean(saved.smart);
+        hdrOn=Boolean(saved.hdr);
+        splitOn=Boolean(saved.split);
+
+        if(Number.isFinite(saved.splitPosition)){
+            splitPosition=Math.max(
+                0,Math.min(1,saved.splitPosition)
+            );
+        }
+
+        if([...select.options].some(
+            o=>o.value===saved.resolution
+        )){
+            select.value=saved.resolution;
+        }
+    }
+
+    splitSlider.value=splitPosition*100;
+
+    split.textContent=splitOn
+        ?"Split Vision: Acik":"Split Vision";
+
+    smartButton.textContent=smartOn
+        ?"Intelligent Vision: ON"
+        :"Intelligent Vision: OFF";
+
+    hdr.textContent=hdrOn
+        ?"HDR Vision: Acik":"HDR Vision: Kapali";
+
+    select.onchange();
+});
 
 canvas.addEventListener("webglcontextlost",e=>{
  e.preventDefault();

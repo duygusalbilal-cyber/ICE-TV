@@ -83,6 +83,41 @@
 <button data-page="settings">⚙<small>Ayarlar</small></button>
 </nav>
 
-<script src="js/premium.js?v=39"></script>
-<script src="js/ice-4k.js?v=37"></script><script src="js/ice-gpu.js?v=43"></script></body>
+<script src="js/premium.js?v=51"></script>
+<script src="js/ice-4k.js?v=51"></script><script src="js/ice-gpu.js?v=51"></script><script src="js/ultimate/engine.js?v=51"></script><script src="js/ultimate/audio.js?v=51"></script><script src="js/ultimate/webgpu.js?v=51"></script><script id="ice-ai-loader">
+(() => {
+    const button = document.createElement("button");
+    button.textContent = "AI SUPER RESOLUTION YUKLE";
+    button.style.cssText = "position:fixed;bottom:20px;right:20px;z-index:99999;background:#102536;color:#70eaff;padding:14px;border:1px solid #28617b;border-radius:10px;cursor:pointer";
+
+    button.onclick = () => {
+        const video = document.getElementById("video");
+
+        if (!video || video.readyState < 2 || video.paused) {
+            alert("Once bir kanal ac ve yayinin baslamasini bekle.");
+            return;
+        }
+
+        button.disabled = true;
+
+        const script = document.createElement("script");
+        script.src = "js/ultimate/ai-super-resolution.js?v=51";
+
+        script.onload = () => {
+            button.remove();
+        };
+
+        script.onerror = () => {
+            script.remove();
+            button.disabled = false;
+            alert("AI motoru yuklenemedi.");
+        };
+
+        document.body.appendChild(script);
+    };
+
+    document.body.appendChild(button);
+})();
+</script>
+</body>
 </html>
