@@ -2,7 +2,7 @@ name: ICE TV Daily Update
 on:
   workflow_dispatch:
   schedule:
-    - cron: '0 3 * * *'
+    - cron: '17 3,9,15,21 * * *'
 permissions:
   contents: write
 jobs:
@@ -19,10 +19,13 @@ jobs:
           grep -q '^#EXTM3U' data/world.tmp
           mv data/tr.tmp data/tr.m3u
           mv data/world.tmp data/world.m3u
+      - name: Merge channels, check streams, build programme guide
+        run: python3 tools/update.py
       - name: Save updated lists
         run: |
           git config user.name "ICE TV Bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- data/tr.m3u data/world.m3u
+          git add -- data/tr.m3u data/world.m3u data/liste.json
+          [ -f data/epg.json ] && git add -- data/epg.json
           git diff --cached --quiet || git commit -m "Update channel lists"
-          git push
+          git pull -q --rebase -X theirs && git push

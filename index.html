@@ -9,7 +9,7 @@
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="css/premium.css?v=35">
+<link rel="stylesheet" href="css/premium.css?v=36">
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.min.js" integrity="sha384-OYXwUsBNRex9vwWB4Qxhv5BJQXmysScivKT6Q/AC3xiCOcczxtUcVMrTZ4DbM7M2" crossorigin="anonymous"></script>
 </head>
 <body>
@@ -56,6 +56,11 @@
 <input id="file" type="file" accept=".m3u,.m3u8,.json">
 <input id="source" placeholder="https://.../playlist.m3u">
 <button id="load">Listeyi Yükle</button>
+<button id="builtin" hidden>ICE TV listesine dön</button>
+<h2>Çalışmayan kanallar</h2>
+<p>Bütün yayınları iki ayrı denemede açılmayan kanal bir hafta gizlenir, sonra yeniden denenir. Kanal listesi ve yayın akışı günde dört kez kendiliğinden yenilenir.</p>
+<label class="ayar"><input type="checkbox" id="showBroken"> Gizlenen kanalları da göster</label>
+<button id="resetBroken">Gizlenenleri sıfırla</button>
 <p id="message"></p>
 </section>
 </main>
@@ -77,6 +82,7 @@
 <button id="fullscreen">Tam Ekran</button>
 </div>
 <p id="status"></p>
+<div id="guide" hidden></div>
 </div>
 
 <nav class="mobile">
@@ -86,7 +92,7 @@
 <button data-page="settings">⚙<small>Ayarlar</small></button>
 </nav>
 
-<script src="js/premium.js?v=54"></script>
+<script src="js/premium.js?v=55"></script>
 <script src="js/ice-4k.js?v=51"></script><script src="js/ice-gpu.js?v=51"></script><script src="js/ultimate/engine.js?v=511"></script><script src="js/ultimate/audio.js?v=511"></script><script src="js/ultimate/webgpu.js?v=511"></script><script src="js/ultimate/ai-loader.js?v=54"></script>
 </body>
 </html>
