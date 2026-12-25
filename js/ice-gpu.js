@@ -18,12 +18,12 @@ select.style.cssText =
 ["720","GPU: HD"],
 ["1080","GPU: Full HD"],
 ["1440","GPU: 2K QHD"],
-["2160","GPU: 4K Upscale"]
+["2160","GPU: 4K Ultra"],["4320","GPU: 8K Deneysel"]
 ].forEach(([v,t]) => select.add(new Option(t,v)));
 
 const status = document.createElement("span");
 status.style.color = "#70eaff";
-status.textContent = "GPU SUPER RESOLUTION V40";
+status.textContent = "GPU ULTRA VISION PRO V42";
 
 panel.append(select,status);
 video.insertAdjacentElement("afterend",panel);
@@ -55,8 +55,11 @@ void main(){
 }`;
 
 const fs = `precision highp float;
+
 uniform sampler2D image;
 uniform vec2 pixel;
+uniform float splitMode;
+uniform float hdrMode;
 varying vec2 uv;
 
 float sinc(float x){
@@ -68,62 +71,112 @@ float sinc(float x){
 
 float lanczos(float x){
     x=abs(x);
-    if(x>=2.0)return 0.0;
-    return sinc(x)*sinc(x/2.0);
+    if(x>=3.0)return 0.0;
+    return sinc(x)*sinc(x/3.0);
 }
 
-vec3 upscale(vec2 coord){
-    vec2 pos=coord/pixel-0.5;
+vec3 sampleVideo(vec2 p){
+    return texture2D(image,p).rgb;
+}
+
+vec3 upscale(vec2 p){
+    vec2 pos=p/pixel-0.5;
     vec2 base=floor(pos);
     vec2 f=fract(pos);
+
     vec3 sum=vec3(0.0);
     float total=0.0;
 
-    for(int y=-1;y<=2;y++){
-        for(int x=-1;x<=2;x++){
+    for(int y=-2;y<=3;y++){
+        for(int x=-2;x<=3;x++){
             vec2 o=vec2(float(x),float(y));
+
             float w=lanczos(o.x-f.x)
                    *lanczos(o.y-f.y);
 
-            sum+=texture2D(
-                image,(base+o+0.5)*pixel
-            ).rgb*w;
+            sum+=sampleVideo(
+                (base+o+0.5)*pixel
+            )*w;
 
             total+=w;
         }
     }
 
-    return clamp(sum/max(total,0.0001),0.0,1.0);
+    vec3 a=sampleVideo((base+0.5)*pixel);
+    vec3 b=sampleVideo((base+vec2(1.5,0.5))*pixel);
+    vec3 c=sampleVideo((base+vec2(0.5,1.5))*pixel);
+    vec3 d=sampleVideo((base+1.5)*pixel);
+
+    vec3 lo=min(min(a,b),min(c,d));
+    vec3 hi=max(max(a,b),max(c,d));
+
+    return clamp(sum/max(total,0.0001),lo,hi);
 }
 
-vec3 improve(vec2 p,float strength,float noise){
+vec3 enhance(vec2 p){
     vec3 c=upscale(p);
 
-    vec3 n=texture2D(image,p+vec2(0.0,pixel.y)).rgb;
-    vec3 s=texture2D(image,p-vec2(0.0,pixel.y)).rgb;
-    vec3 e=texture2D(image,p+vec2(pixel.x,0.0)).rgb;
-    vec3 w=texture2D(image,p-vec2(pixel.x,0.0)).rgb;
+    vec3 n=sampleVideo(p+vec2(0.0,pixel.y));
+    vec3 s=sampleVideo(p-vec2(0.0,pixel.y));
+    vec3 e=sampleVideo(p+vec2(pixel.x,0.0));
+    vec3 w=sampleVideo(p-vec2(pixel.x,0.0));
 
     vec3 avg=(n+s+e+w)*0.25;
+
+    float edge=length(c-avg);
+
+    float clean=1.0-smoothstep(0.02,0.13,edge);
+
+    c=mix(c,avg,clean*0.18);
+
+    vec2 block=mod(floor(p/pixel),8.0);
+
+    float bx=1.0-step(1.0,min(block.x,7.0-block.x));
+    float by=1.0-step(1.0,min(block.y,7.0-block.y));
+
+    c=mix(c,avg,max(bx,by)*clean*0.12);
+
     vec3 detail=c-avg;
 
-    float edge=length(detail);
-    float clean=1.0-smoothstep(0.015,0.12,edge);
+    float sharp=smoothstep(0.015,0.12,edge)
+               *(1.0-smoothstep(0.22,0.55,edge));
 
-    c=mix(c,avg,noise*clean);
+    vec3 lo=min(min(n,s),min(e,w));
+    vec3 hi=max(max(n,s),max(e,w));
 
-    float adaptive=smoothstep(0.02,0.15,edge)
-                  *(1.0-smoothstep(0.25,0.65,edge));
+    c=clamp(c+detail*sharp*0.75,
+            min(lo,c)-0.015,
+            max(hi,c)+0.015);
 
-    return clamp(c+detail*strength*adaptive,0.0,1.0);
+    c=clamp(c,0.0,1.0);
+
+    if(hdrMode>0.5){
+        vec3 tone=c*c*(3.0-2.0*c);
+
+        c=mix(c,tone,0.25);
+
+        float l=dot(c,vec3(0.299,0.587,0.114));
+
+        c=mix(vec3(l),c,1.10);
+    }
+
+    return clamp(c,0.0,1.0);
 }
+
 void main(){
     vec2 p=vec2(uv.x,1.0-uv.y);
-    vec3 c=improve(p,0.7,0.18);
-    c=(c-0.5)*1.04+0.5;
-    float l=dot(c,vec3(0.299,0.587,0.114));
-    c=mix(vec3(l),c,1.04);
-    gl_FragColor=vec4(clamp(c,0.0,1.0),1.0);
+
+    if(splitMode>0.5 && abs(p.x-0.5)<0.001){
+        gl_FragColor=vec4(0.2,0.9,1.0,1.0);
+        return;
+    }
+
+    if(splitMode>0.5 && p.x<0.5){
+        gl_FragColor=vec4(sampleVideo(p),1.0);
+        return;
+    }
+
+    gl_FragColor=vec4(enhance(p),1.0);
 }`;
 
 function shader(type,source){
@@ -180,7 +233,7 @@ gl.uniform1i(gl.getUniformLocation(program,"image"),0);
 let frame=0;
 let running=false;
 let oldStyle=video.style.cssText;
-let tier=0;
+let tier=select.value==="4320"?0:1;
 let lastTime=0;
 let count=0;
 let fps=0;
@@ -190,12 +243,41 @@ let lastTotal=0;
 let lastDropped=0;
 let comparing=false;
 
-const levels=[2160,1440,1080,720];
+const levels=[4320,2160,1440,1080,720];
 
 const compare=document.createElement("button");
 compare.textContent="Orijinal / GPU";
 compare.style.cssText=select.style.cssText;
 panel.append(compare);
+
+const split = document.createElement("button");
+split.textContent="Split Vision";
+split.style.cssText=select.style.cssText;
+
+const hdr = document.createElement("button");
+hdr.textContent="HDR Vision: Kapali";
+hdr.style.cssText=select.style.cssText;
+
+panel.append(split,hdr);
+
+let splitOn=false;
+let hdrOn=false;
+
+const splitLoc=gl.getUniformLocation(program,"splitMode");
+const hdrLoc=gl.getUniformLocation(program,"hdrMode");
+
+split.onclick=()=>{
+ splitOn=!splitOn;
+ split.textContent=splitOn
+ ?"Split Vision: Acik":"Split Vision";
+};
+
+hdr.onclick=()=>{
+ hdrOn=!hdrOn;
+ hdr.textContent=hdrOn
+ ?"HDR Vision: Acik":"HDR Vision: Kapali";
+};
+
 
 function quality(){
  return video.getVideoPlaybackQuality?.() || {
@@ -205,7 +287,7 @@ function quality(){
 }
 
 function reset(){
- tier=0;
+ tier=select.value==="4320"?0:1;
  count=0;
  fps=0;
  slow=0;
@@ -261,8 +343,8 @@ function draw(){
 
     const ratio=total?dropped/total:0;
 
-    if(select.value==="auto"&&!comparing){
-     if(ratio>0.08){
+    if((select.value==="auto"||select.value==="4320")&&!comparing){
+     if(ratio>0.05){
       slow++;
       fast=0;
      }else if(total>0&&ratio<0.01){
@@ -278,7 +360,7 @@ function draw(){
       slow=0;
      }
 
-     if(fast>=20&&tier>0){
+     if(fast>=30&&tier>(select.value==="4320"?0:1)){
       tier--;
       fast=0;
      }
@@ -295,12 +377,14 @@ function draw(){
     return;
    }
 
-   const target=select.value==="auto"
+   const target=(select.value==="auto"||select.value==="4320")
    ?levels[tier]:Number(select.value);
 
    const limit=Math.min(
     gl.getParameter(gl.MAX_TEXTURE_SIZE),
-    gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)
+    gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),
+         gl.getParameter(gl.MAX_VIEWPORT_DIMS)[0],
+         gl.getParameter(gl.MAX_VIEWPORT_DIMS)[1]
    );
 
    const scale=Math.min(
@@ -333,7 +417,9 @@ function draw(){
    gl.uniform2f(pixel,
    1/video.videoWidth,1/video.videoHeight);
 
-   gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+   gl.uniform1f(splitLoc,splitOn?1:0);
+         gl.uniform1f(hdrLoc,hdrOn?1:0);
+         gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
 
    if(gl.getError()!==gl.NO_ERROR)
     throw Error("GPU cizim hatasi");
@@ -346,7 +432,7 @@ function draw(){
    video.style.opacity="0";
 
    status.textContent=
-   "V40 | Kaynak: "+
+   "V42 | Kaynak: "+
    video.videoWidth+"x"+video.videoHeight+
    " | GPU: "+w+"x"+h+
    " | FPS: "+fps+
