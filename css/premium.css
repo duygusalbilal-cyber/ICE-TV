@@ -250,3 +250,45 @@ html, body {
     }
 }
 
+
+/* FORCE VERTICAL GRID V3 */
+
+html, body {
+    overflow-x: hidden !important;
+    max-width: 100% !important;
+    color-scheme: dark;
+}
+
+#categories {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    overflow: visible !important;
+    white-space: normal !important;
+}
+
+#catalog, .channel-row {
+    width: 100% !important;
+    min-width: 0 !important;
+    overflow: visible !important;
+}
+
+#catalog .cards {
+    display: grid !important;
+    grid-auto-flow: row !important;
+    grid-auto-columns: auto !important;
+    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)) !important;
+    overflow: visible !important;
+    gap: 14px !important;
+}
+
+.channel {
+    min-width: 0 !important;
+    width: 100% !important;
+}
+
+@media(max-width: 600px) {
+    #catalog .cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+}
+
