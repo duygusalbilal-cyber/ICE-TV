@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#050a12">
 <title>ICE TV PREMIUM</title>
 <link rel="icon" href="icon.png">
-<link rel="stylesheet" href="css/premium.css?v=300">
+<link rel="stylesheet" href="css/premium.css?v=21">
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
 </head>
 <body>
@@ -25,7 +25,7 @@
 </a>
 <nav class="desktop">
 <button data-page="home">Ana Sayfa</button>
-<button data-page="live">CanlÄ± TV</button>
+<button data-page="live">Canlı TV</button>
 <button data-page="favorites">Favoriler</button>
 <button data-page="settings">Ayarlar</button>
 </nav>
@@ -35,10 +35,10 @@
 <main>
 <section id="hero">
 <div class="hero-content">
-<span class="live-label">â— CANLI TELEVÄ°ZYON</span>
+<span class="live-label">● CANLI TELEVİZYON</span>
 <h1>ICE TV<br><em>PREMIUM</em></h1>
-<p>Televizyonun yeni dÃ¼nyasÄ±.</p>
-<button class="primary" id="watch">â–¶ Åimdi Ä°zle</button>
+<p>Televizyonun yeni dünyası.</p>
+<button class="primary" id="watch">▶ Åimdi İzle</button>
 <button id="import">ï¼‹ M3U Ekle</button>
 </div>
 <img class="hero-logo" src="icon.png" alt="">
@@ -48,11 +48,11 @@
 <div id="catalog"></div>
 
 <section id="settings" hidden>
-<h2>YayÄ±n kaynaklarÄ±</h2>
-<p>Ä°zleme hakkÄ±nÄ±z bulunan M3U veya JSON dosyasÄ±nÄ± ekleyin.</p>
+<h2>Yayın kaynakları</h2>
+<p>İzleme hakkınız bulunan M3U veya JSON dosyasını ekleyin.</p>
 <input id="file" type="file" accept=".m3u,.m3u8,.json">
 <input id="source" placeholder="https://.../playlist.m3u">
-<button id="load">Listeyi YÃ¼kle</button>
+<button id="load">Listeyi Yükle</button>
 <p id="message"></p>
 </section>
 </main>
@@ -60,29 +60,29 @@
 <div id="player" hidden>
 <div class="player-head">
 <h2 id="channelName"></h2>
-<button id="close">âœ• Kapat</button>
+<button id="close">✕ Kapat</button>
 </div>
 <video id="video" controls playsinline></video>
 <div class="player-tools">
-<button id="previous">â—€ Ã–nceki</button>
-<button id="next">Sonraki â–¶</button>
-<button id="alternative">Yedek YayÄ±n</button>
-<select id="quality" aria-label="GÃ¶rÃ¼ntÃ¼ kalitesi">
+<button id="previous">◀ Önceki</button>
+<button id="next">Sonraki ▶</button>
+<button id="alternative">Yedek Yayın</button>
+<select id="quality" aria-label="Görüntü kalitesi">
 <option value="-1">Otomatik</option>
 </select>
-<button id="favorite">â™¡ Favori</button>
+<button id="favorite">♡ Favori</button>
 <button id="fullscreen">Tam Ekran</button>
 </div>
 <p id="status"></p>
 </div>
 
 <nav class="mobile">
-<button data-page="home">âŒ‚<small>Ana Sayfa</small></button>
-<button data-page="live">â–£<small>CanlÄ± TV</small></button>
-<button data-page="favorites">â™¡<small>Favoriler</small></button>
-<button data-page="settings">âš™<small>Ayarlar</small></button>
+<button data-page="home">⌂<small>Ana Sayfa</small></button>
+<button data-page="live">▣<small>Canlı TV</small></button>
+<button data-page="favorites">♡<small>Favoriler</small></button>
+<button data-page="settings">⚙<small>Ayarlar</small></button>
 </nav>
 
-<script src="js/premium.js?v=20261225-20"></script>
+<script src="js/premium.js?v=21"></script>
 </body>
 </html>
