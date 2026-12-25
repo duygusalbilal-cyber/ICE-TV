@@ -115,9 +115,9 @@ async function detect(){
 
         gpu = adapter
             ? "WebGPU destekleniyor"
-            : "WebGL modu";
+            : "WebGPU kullanılamıyor - normal video oynatımı";
     }catch{
-        gpu = "WebGL modu";
+        gpu = "WebGPU kullanılamıyor - normal video oynatımı";
     }
 }
 
