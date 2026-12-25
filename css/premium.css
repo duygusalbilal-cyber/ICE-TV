@@ -169,3 +169,84 @@ video{
 @media(prefers-reduced-motion:reduce){
  *{animation:none!important;transition:none!important}
 }
+/* ICE TV - Vertical Premium Grid */
+
+html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+    color-scheme: dark;
+}
+
+#categories {
+    display: flex;
+    flex-wrap: wrap;
+    overflow: visible;
+    gap: 9px;
+}
+
+.cards {
+    display: grid;
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+    overflow: visible;
+    gap: 14px;
+    padding: 10px 0;
+}
+
+.channel {
+    width: 100%;
+    min-width: 0;
+    min-height: 155px;
+    transition: transform .2s, box-shadow .2s;
+}
+
+.channel:hover {
+    transform: translateY(-4px);
+    border-color: #67e8f9;
+    box-shadow: 0 0 20px #0ea5e933;
+}
+
+.channel img {
+    height: 90px;
+    object-fit: contain;
+}
+
+.channel strong {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.channel-row {
+    width: 100%;
+    min-width: 0;
+    margin-bottom: 35px;
+}
+
+@media(max-width: 760px) {
+    .cards {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 9px;
+    }
+
+    .channel {
+        padding: 10px;
+        min-height: 125px;
+    }
+
+    .channel img {
+        height: 65px;
+    }
+
+    #categories button {
+        padding: 8px 12px;
+        font-size: 12px;
+    }
+}
+
+@media(max-width: 420px) {
+    .cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
